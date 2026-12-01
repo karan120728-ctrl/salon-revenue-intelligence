@@ -78,12 +78,45 @@ RULES:
 ${JSON.stringify(DEMO_CONTEXT, null, 2)}
 --- END CONTEXT ---`;
 
+// -- Lightweight per-IP rate limiter (protects GROQ_API_KEY from bot abuse) --
+const advisorRateHits = new Map<string, { count: number; resetAt: number }>();
+
+function checkAdvisorRateLimit(ip: string): boolean {
+    const now = Date.now();
+    if (advisorRateHits.size > 1000) {
+        for (const [k, v] of advisorRateHits.entries()) {
+            if (v.resetAt <= now) advisorRateHits.delete(k);
+        }
+    }
+    const entry = advisorRateHits.get(ip);
+    if (!entry || entry.resetAt <= now) {
+        advisorRateHits.set(ip, { count: 1, resetAt: now + 60_000 });
+        return true;
+    }
+    entry.count += 1;
+    return entry.count <= 15;
+}
+
 export async function POST(req: Request) {
     try {
+        const forwarded = req.headers.get('x-forwarded-for');
+        const ip = (forwarded ? forwarded.split(',')[0] : req.headers.get('x-real-ip'))?.trim() || 'unknown';
+        if (!checkAdvisorRateLimit(ip)) {
+            return NextResponse.json(
+                { answer: 'Too many questions in a short time. Please wait a minute and try again.' },
+                { status: 429 }
+            );
+        }
+
         const { query, history = [] } = await req.json();
 
-        if (!query || typeof query !== 'string') {
+        if (!query || typeof query !== 'string' || query.trim().length === 0) {
             return NextResponse.json({ answer: 'Please ask a valid question.' }, { status: 400 });
+        }
+
+        const trimmedQuery = query.trim();
+        if (trimmedQuery.length > 500) {
+            return NextResponse.json({ answer: 'Please keep your question under 500 characters.' }, { status: 400 });
         }
 
         const apiKey = process.env.GROQ_API_KEY;
@@ -98,8 +131,9 @@ export async function POST(req: Request) {
         // The model already has the full data context in the system prompt, so it
         // doesn't need the full AI answers - just what topics were asked about.
         // This keeps history overhead to ~150 tokens regardless of conversation length.
-        const recentUserQuestions = (history as Array<{ role: string; text: string }>)
-            .filter(h => h.role === 'user')
+        const safeHistory = Array.isArray(history) ? history : [];
+        const recentUserQuestions = (safeHistory as Array<{ role: string; text: string }>)
+            .filter(h => h && h.role === 'user' && typeof h.text === 'string')
             .slice(-3)
             .map(h => ({
                 role: 'user' as const,

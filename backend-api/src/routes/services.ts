@@ -11,13 +11,20 @@ const serviceRoutes: FastifyPluginAsync = async (server: FastifyInstance) => {
     return { success: true, data: services };
   });
 
-  server.post('/', { preValidation: [(server as unknown as { authenticate: (req: FastifyRequest, rep: FastifyReply) => Promise<void> }).authenticate] }, async (request) => {
+  server.post('/', { preValidation: [(server as unknown as { authenticate: (req: FastifyRequest, rep: FastifyReply) => Promise<void> }).authenticate] }, async (request, reply) => {
     const user = request.user as { salonId: string };
-    const body = request.body as { name: string; price: number; duration?: number; description?: string };
+    const body = (request.body || {}) as { name?: unknown; price?: unknown; duration?: unknown; description?: unknown };
+
+    if (typeof body.name !== 'string' || body.name.trim().length === 0 || typeof body.price !== 'number' || !Number.isFinite(body.price) || body.price < 0) {
+      return reply.code(400).send({ success: false, message: 'Valid service name and non-negative price are required' });
+    }
 
     const service = await prisma.service.create({
       data: {
-        ...body,
+        name: body.name.trim(),
+        price: body.price,
+        ...(typeof body.duration === 'number' && Number.isFinite(body.duration) && body.duration > 0 ? { duration: Math.round(body.duration) } : {}),
+        ...(typeof body.description === 'string' && body.description.trim() ? { description: body.description.trim() } : {}),
         salonId: user.salonId
       }
     });

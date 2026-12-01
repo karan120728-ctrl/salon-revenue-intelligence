@@ -13,13 +13,64 @@ import inventoryRoutes from './routes/inventory';
 import analyticsRoutes from './routes/analytics';
 import aiRoutes from './routes/ai';
 
-const server = fastify({ logger: true });
+const isProd = process.env.NODE_ENV === 'production';
+const jwtSecret = process.env.JWT_SECRET;
+if (isProd && !jwtSecret) {
+  throw new Error('FATAL: JWT_SECRET environment variable must be set in production.');
+}
+
+const server = fastify({
+  logger: true,
+  bodyLimit: 5 * 1024 * 1024, // 5MB max request payload
+});
+
+// ── In-memory sliding-window rate limiter (zero extra dependencies) ───────────
+const rateHits = new Map<string, { count: number; resetAt: number }>();
+const RATE_CLEANUP_INTERVAL_MS = 5 * 60 * 1000;
+setInterval(() => {
+  const now = Date.now();
+  for (const [key, entry] of rateHits.entries()) {
+    if (entry.resetAt <= now) rateHits.delete(key);
+  }
+}, RATE_CLEANUP_INTERVAL_MS).unref();
+
+server.addHook('onRequest', async (request, reply) => {
+  if (request.url === '/health') return;
+  const now = Date.now();
+  const isAuth = request.url.startsWith('/auth/');
+  const isAi = request.url.startsWith('/api/ai/');
+  const bucket = isAuth ? 'auth' : isAi ? 'ai' : 'api';
+  const limit = isAuth ? 20 : isAi ? 30 : 200;
+  const windowMs = 60 * 1000;
+  const key = `${bucket}:${request.ip}`;
+
+  const current = rateHits.get(key);
+  if (!current || current.resetAt <= now) {
+    rateHits.set(key, { count: 1, resetAt: now + windowMs });
+    return;
+  }
+
+  current.count += 1;
+  if (current.count > limit) {
+    return reply.code(429).send({
+      success: false,
+      message: 'Too many requests. Please wait a minute and try again.',
+    });
+  }
+});
+
+// ── Security headers ──────────────────────────────────────────────────────────
+server.addHook('onSend', async (_request, reply) => {
+  reply.header('X-Content-Type-Options', 'nosniff');
+  reply.header('X-Frame-Options', 'DENY');
+  reply.header('Referrer-Policy', 'strict-origin-when-cross-origin');
+});
 
 // ── Plugins ──────────────────────────────────────────────────────────────────
 server.register(cors, { origin: process.env.CORS_ORIGIN || '*' });
 
 server.register(fastifyJwt, {
-  secret: process.env.JWT_SECRET || 'dev-secret-change-in-production',
+  secret: jwtSecret || 'dev-secret-change-in-production',
 });
 
 // Decorate with authenticate hook — every protected route calls this
