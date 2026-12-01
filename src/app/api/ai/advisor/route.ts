@@ -172,18 +172,13 @@ DATE CONTEXT:
 - The active salon reporting period is October 2026.
 - Do NOT start responses with "Today is..." or recite the date unless the user explicitly asks about the current date, day, or time. Answer the question directly.`;
 
-        // -- Model selection --------------------------------------------------
-        // Primary: llama-4-scout-17b-16e-instruct - best quality, high token ceiling
-        // Fallback 1: llama-3.1-8b-instant - 30,000 TPM (vs 6,000 for 70b-versatile)
-        // Fallback 2: gemma2-9b-it - reliable backup
-        // The old llama-3.3-70b-versatile had only 6,000 TPM which caused mid-sentence
-        // truncation on large overview queries like "give me everything about the salon".
+        // -- Model selection with automatic failover on 429 (rate limit) or 404 (deprecated model) --
         const buildBody = (model: string, maxTokens: number) => JSON.stringify({
             model,
             messages: [
                 { role: 'system', content: systemPromptWithDate },
                 ...conversationMessages,
-                { role: 'user', content: query },
+                { role: 'user', content: trimmedQuery },
             ],
             temperature: 0.3,
             max_tokens: maxTokens,
@@ -194,33 +189,23 @@ DATE CONTEXT:
             Authorization: `Bearer ${apiKey.trim()}`,
         };
 
-        let response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-            method: 'POST',
-            headers: groqHeaders,
-            body: buildBody('meta-llama/llama-4-scout-17b-16e-instruct', 4096),
-            signal: controller.signal,
-        });
+        const models: Array<{ id: string; maxTokens: number }> = [
+            { id: 'llama-3.1-8b-instant', maxTokens: 4096 },
+            { id: 'openai/gpt-oss-20b', maxTokens: 3500 },
+            { id: 'llama-3.3-70b-versatile', maxTokens: 3000 },
+        ];
 
-        // Fallback 1: Rate-limited on scout -> use llama-3.1-8b-instant (30k TPM)
-        if (response.status === 429) {
-            console.warn('[AI Advisor] Rate limited on llama-4-scout, falling back to llama-3.1-8b-instant');
+        let response!: Response;
+        for (const m of models) {
             response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
                 method: 'POST',
                 headers: groqHeaders,
-                body: buildBody('llama-3.1-8b-instant', 4096),
+                body: buildBody(m.id, m.maxTokens),
                 signal: controller.signal,
             });
-        }
-
-        // Fallback 2: Still rate-limited -> gemma2-9b-it
-        if (response.status === 429) {
-            console.warn('[AI Advisor] Rate limited again, falling back to gemma2-9b-it');
-            response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-                method: 'POST',
-                headers: groqHeaders,
-                body: buildBody('gemma2-9b-it', 3000),
-                signal: controller.signal,
-            });
+            if (response.ok) break;
+            if (response.status !== 429 && response.status !== 404 && response.status !== 400) break;
+            console.warn(`[AI Advisor] Model ${m.id} returned ${response.status}, trying next fallback...`);
         }
 
         clearTimeout(timeout);
