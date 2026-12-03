@@ -8,10 +8,10 @@ interface AdvisorMessageProps {
   text: string;
 }
 
-// Helper to format inline bold, currency, phone numbers, and percentages
+// Helper to format inline bold, italic, currency, phone numbers, and percentages
 function renderInlineFormatted(text: string) {
-  // Split on bold markdown **...**
-  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  // Split on bold (**...**) or italic (*...*) markdown
+  const parts = text.split(/(\*\*[^*]+\*\*|\*[^*\n]+\*)/g);
   return parts.map((part, idx) => {
     if (part.startsWith('**') && part.endsWith('**')) {
       const boldText = part.slice(2, -2);
@@ -19,6 +19,15 @@ function renderInlineFormatted(text: string) {
         <strong key={idx} className="font-semibold text-[var(--ink)]">
           {boldText}
         </strong>
+      );
+    }
+
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+      const italicText = part.slice(1, -1);
+      return (
+        <em key={idx} className="italic font-medium text-[var(--ink)]">
+          {italicText}
+        </em>
       );
     }
 
