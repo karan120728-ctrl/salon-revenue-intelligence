@@ -13,6 +13,7 @@ const NAV = [
   { id: '/app/inventory', label: 'Inventory', icon: 'box' },
   { id: '/app/advisor', label: 'AI Advisor', icon: 'chat' },
   { id: '/app/analytics', label: 'Analytics', icon: 'chart' },
+  { id: '/app/import', label: 'Import CSV', icon: 'box' },
 ];
 
 interface SidebarProps {

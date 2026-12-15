@@ -12,6 +12,7 @@ import paymentRoutes from './routes/payments';
 import inventoryRoutes from './routes/inventory';
 import analyticsRoutes from './routes/analytics';
 import aiRoutes from './routes/ai';
+import importRoutes from './routes/import';
 
 const isProd = process.env.NODE_ENV === 'production';
 const jwtSecret = process.env.JWT_SECRET;
@@ -92,6 +93,7 @@ server.register(async (api) => {
   api.register(appointmentRoutes, { prefix: '/appointments' });
   api.register(paymentRoutes, { prefix: '/payments' });
   api.register(inventoryRoutes, { prefix: '/inventory' });
+  api.register(importRoutes, { prefix: '/import' });
 }, { prefix: '/api' });
 
 // ── Routes (Analytics Engine) ───────────────────────────────────────────────

@@ -49,7 +49,7 @@ export async function fetchApi(endpoint: string, options: RequestInit = {}) {
     try {
       const r = await fetch(`${API_BASE}/health`);
       if (r.ok) return await r.json();
-    } catch (_) {}
+    } catch (_) { }
     await delay(200);
     return { ok: true };
   }
@@ -249,6 +249,29 @@ export async function fetchApi(endpoint: string, options: RequestInit = {}) {
   if (endpoint === '/api/inventory') {
     await delay(300);
     return { data: { items: products, lowStockCount: 3 } };
+  }
+
+  if (endpoint === '/api/import') {
+    await delay(400);
+    return {
+      data: {
+        sourceSystem: 'generic',
+        sourceDisplayName: 'Demo Mode Preview (Sign in with a real account to save CSVs)',
+        dateOrder: 'DMY',
+        dryRun: true,
+        rowsParsed: 46,
+        staffCount: 5,
+        servicesCount: 8,
+        customersCount: 7,
+        appointmentsCount: 46,
+        paymentsCount: 33,
+        bookedValue: 3200,
+        verifiedRevenue: 2840,
+        dateRangeStart: null,
+        dateRangeEnd: null,
+        warnings: ['Demo mode active — sign in with a registered salon account to persist imported CSV data.'],
+      },
+    };
   }
 
   if (endpoint === '/api/ai/advisor') {

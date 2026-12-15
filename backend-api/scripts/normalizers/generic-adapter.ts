@@ -54,7 +54,8 @@ export class GenericAdapter implements BaseAdapter {
                 const dateRaw       = pick(row, 'date', 'appointment_date', 'appointment date', 'booking_date');
                 const timeRaw       = pick(row, 'time', 'start_time', 'start time', 'appointment_time');
                 const status        = pick(row, 'status', 'booking_state', 'booking state', 'appointment_status', 'appointment status', 'state');
-                const customerName  = pick(row, 'customer_name', 'customer name', 'client_full_name', 'client full name', 'client_name', 'client name', 'customer', 'client', 'name');
+                const customerId    = pick(row, 'client_id', 'client id', 'customer_id', 'customer id', 'client_ref', 'client ref', 'customer_ref', 'customer ref');
+                const customerName  = pick(row, 'customer_name', 'customer name', 'client_full_name', 'client full name', 'client_name', 'client name', 'customer', 'client', 'name') || customerId;
                 const customerEmail = pick(row, 'customer_email', 'customer email', 'client_email_address', 'client email address', 'client_email', 'client email', 'email');
                 const customerPhone = pick(row, 'customer_phone', 'customer phone', 'mobile_number', 'mobile number', 'mobile', 'phone', 'telephone', 'client_phone');
                 const staffName     = pick(row, 'staff_name', 'staff name', 'team_member', 'team member', 'team', 'staff', 'stylist', 'therapist', 'employee');
@@ -77,9 +78,11 @@ export class GenericAdapter implements BaseAdapter {
                     continue;
                 }
 
-                // Customer identification: match by phone if email missing, or name+phone
+                // Customer identification: email -> explicit client_id -> phone+name -> phone/name
                 let customerExtId = customerEmail;
-                if (!customerExtId && customerPhone && customerName) {
+                if (!customerExtId && customerId) {
+                    customerExtId = customerId;
+                } else if (!customerExtId && customerPhone && customerName) {
                     customerExtId = `${customerName.toLowerCase().replace(/\s+/g, '_')}_${customerPhone.replace(/\D/g, '')}`;
                 } else if (!customerExtId) {
                     customerExtId = customerPhone || customerName;

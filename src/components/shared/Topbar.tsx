@@ -21,6 +21,7 @@ const PAGES = [
   { name: 'Inventory & Retail', path: '/app/inventory', icon: 'package', category: 'Navigation', desc: 'Stock levels & AI reorders' },
   { name: 'AI Business Advisor', path: '/app/advisor', icon: 'chat', category: 'Navigation', desc: 'Ask operational AI questions' },
   { name: 'Analytics', path: '/app/analytics', icon: 'chart', category: 'Navigation', desc: 'Monthly charts & KPIs' },
+  { name: 'Import CSV', path: '/app/import', icon: 'box', category: 'Navigation', desc: 'Upload Fresha, Timely or custom CSV' },
 ];
 
 export default function Topbar({ title, setMobileOpen, notifOpen, setNotifOpen }: TopbarProps) {
