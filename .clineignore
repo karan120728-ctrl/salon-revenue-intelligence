@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+backend-api/node_modules/
+
+# Build, cache & compiled outputs
+.next/
+out/
+dist/
+backend-api/dist/
+*.tsbuildinfo
+.turbo/
+.vercel/
+
+# Lockfiles
+package-lock.json
+backend-api/package-lock.json
+skills-lock.json
+pnpm-lock.yaml
+yarn.lock
+
+# Secrets & environment files (never expose in AI context)
+.env
+.env.*
+backend-api/.env
+backend-api/.env.*
+!.env.example
+!backend-api/.env.example
+
+# Logs & temporary files
+*.log
+npm-debug.log*
+logs/
+
+# Large sample CSVs & generated/static assets
+backend-api/scripts/templates/*.csv
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.ico
+*.svg
+*.woff2
+
+# Other AI tool skill folders (avoid duplicate/noisy context)
+.agents/
+.claude/
+.windsurf/
+.git/

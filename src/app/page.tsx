@@ -1,14 +1,29 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Icon from '@/components/ui/Icon';
 import FaqItem from '@/components/shared/FaqItem';
+import TestimonialsSection from '@/components/landing/TestimonialsSection';
+import LeakReportForm from '@/components/landing/LeakReportForm';
 import { revenueLeakData } from '@/data/mock';
 import { money } from '@/lib/utils';
 
 export default function Landing() {
   const router = useRouter();
+
+  useEffect(() => {
+    fetch('/api/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event: 'page_view' }),
+    }).catch(() => {});
+  }, []);
+
+  const scrollToForm = () => {
+    document.getElementById('request-report')?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   return (
     <div className="bg-[var(--porcelain)]">
@@ -19,21 +34,22 @@ export default function Landing() {
             <Icon name="scissors" size={14} className="text-white" />
           </div>
           <span className="font-display text-lg tracking-tight">
-            Marlowe &amp; Rose <span className="text-[var(--slate)] font-sans text-xs align-middle font-medium ml-1">Revenue Intelligence</span>
+            Marlowe &amp; Rose <span className="text-[var(--slate)] font-sans text-xs align-middle font-medium ml-1 hidden sm:inline">Revenue Intelligence</span>
           </span>
         </div>
         <div className="hidden md:flex items-center gap-8 text-sm font-medium text-[var(--slate)]">
           <a href="#how" className="hover:text-[var(--ink)]">How it works</a>
-          <a href="#features" className="hover:text-[var(--ink)]">Features</a>
+          <a href="#features" className="hover:text-[var(--ink)]">What&apos;s included</a>
           <a href="#pricing" className="hover:text-[var(--ink)]">Pricing</a>
+          <Link href="/sample-report" className="hover:text-[var(--ink)]">Sample report</Link>
           <a href="#faq" className="hover:text-[var(--ink)]">FAQ</a>
         </div>
         <div className="flex items-center gap-3">
           <button onClick={() => router.push('/login')} className="text-sm font-semibold hidden sm:block">
             Sign in
           </button>
-          <button onClick={() => router.push('/login')} className="btn-primary text-sm !py-2.5 !px-5">
-            Book demo
+          <button onClick={scrollToForm} className="btn-primary text-sm !py-2.5 !px-5">
+            Free Leak Report
           </button>
         </div>
       </nav>
@@ -42,28 +58,36 @@ export default function Landing() {
       <header className="max-w-7xl mx-auto px-6 pt-10 pb-24 grid lg:grid-cols-2 gap-14 items-center">
         <div className="fade-up">
           <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-[var(--rosewood-deep)] bg-[#FBE7E9] px-3 py-1.5 rounded-full mb-6">
-            <Icon name="sparkle" size={13} /> AI Operations, not another dashboard
+            <Icon name="sparkle" size={13} /> Free one-time Leak Check · First 10 salons £39/mo
           </div>
-          <h1 className="font-display text-[2.6rem] sm:text-6xl leading-[1.05] tracking-tight">
-            Stop losing revenue. Let AI run your salon operations.
+          <h1 className="font-display text-[2.5rem] sm:text-6xl leading-[1.05] tracking-tight">
+            See what no-shows and empty chairs cost your salon.
           </h1>
           <p className="text-lg text-[var(--slate)] mt-6 leading-relaxed max-w-lg">
-            Discover hidden revenue leaks, predict no-shows, bring customers back, optimise staff schedules and grow profits — before your first client sits down.
+            Send one anonymised export of your past appointments from Fresha, Timely or Phorest. Within 24 hours, get a clear 1-page report showing where money leaks, who is going quiet, and which weekday chairs sit empty.
           </p>
           <div className="flex flex-wrap items-center gap-4 mt-9">
-            <button onClick={() => router.push('/login')} className="btn-primary">
-              Book demo <Icon name="chevron" size={15} />
+            <button onClick={scrollToForm} className="btn-primary">
+              Get my free Leak Report <Icon name="chevron" size={15} />
             </button>
-            <button onClick={() => router.push('/app')} className="btn-secondary flex items-center gap-2">
-              <Icon name="play" size={14} /> View interactive demo
+            <a
+              href="mailto:marloweandrose@gmail.com?subject=15-min%20Marlowe%20%26%20Rose%20Demo"
+              className="btn-secondary flex items-center gap-2"
+            >
+              Book a 15-min demo
+            </a>
+          </div>
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+            <Link href="/sample-report" className="font-semibold text-[var(--rosewood-deep)] hover:underline inline-flex items-center gap-1.5">
+              See a sample report <Icon name="chevron" size={13} />
+            </Link>
+            <button onClick={() => router.push('/app')} className="text-[var(--slate)] hover:text-[var(--ink)] underline text-xs">
+              Or preview the interactive demo
             </button>
           </div>
-          <div className="flex items-center gap-6 mt-10 text-xs text-[var(--slate)] font-medium">
-            <span>Trusted by independent salons across</span>
-            <span className="font-display text-sm text-[var(--ink)]">London</span>
-            <span className="font-display text-sm text-[var(--ink)]">Manchester</span>
-            <span className="font-display text-sm text-[var(--ink)]">Austin</span>
-          </div>
+          <p className="mt-8 text-xs text-[var(--slate)] font-medium">
+            Works alongside <span className="text-[var(--ink)] font-semibold">Fresha · Timely · Phorest · Vagaro · Square</span> — no switching booking software.
+          </p>
         </div>
 
         {/* Hero Visual */}
@@ -72,7 +96,7 @@ export default function Landing() {
           <div className="relative card p-6 rounded-[1.75rem] shadow-xl">
             <div className="flex items-center justify-between mb-5">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-[var(--slate)]">AI Daily Briefing</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-[var(--slate)]">Sample daily briefing · Fictional salon</p>
                 <p className="font-display text-xl mt-1">Good morning, Sarah.</p>
               </div>
               <div className="w-9 h-9 rounded-full bg-[var(--ink)] flex items-center justify-center">
@@ -81,7 +105,7 @@ export default function Landing() {
             </div>
             <div className="grid grid-cols-2 gap-3 mb-5">
               <div className="bg-[var(--paper)] rounded-xl p-3.5">
-                <p className="text-[11px] uppercase text-[var(--slate)] font-semibold">Forecast revenue</p>
+                <p className="text-[11px] uppercase text-[var(--slate)] font-semibold">Sample revenue</p>
                 <p className="font-mono text-2xl mt-1">£2,840</p>
               </div>
               <div className="bg-[var(--paper)] rounded-xl p-3.5">
@@ -89,18 +113,18 @@ export default function Landing() {
                 <p className="font-mono text-2xl mt-1">46</p>
               </div>
               <div className="bg-[#FBE7E9] rounded-xl p-3.5">
-                <p className="text-[11px] uppercase text-[var(--rosewood-deep)] font-semibold">High-risk cancellations</p>
+                <p className="text-[11px] uppercase text-[var(--rosewood-deep)] font-semibold">High-risk bookings</p>
                 <p className="font-mono text-2xl mt-1 text-[var(--rosewood-deep)]">4</p>
               </div>
               <div className="bg-[#FCF1E1] rounded-xl p-3.5">
-                <p className="text-[11px] uppercase text-[#96712A] font-semibold">Low stock</p>
-                <p className="font-mono text-2xl mt-1 text-[#96712A]">3</p>
+                <p className="text-[11px] uppercase text-[#96712A] font-semibold">Quiet regulars</p>
+                <p className="font-mono text-2xl mt-1 text-[#96712A]">5</p>
               </div>
             </div>
             <div className="stitch mb-4" />
-            <p className="text-xs font-semibold uppercase text-[var(--slate)] mb-2">Recommended today</p>
+            <p className="text-xs font-semibold uppercase text-[var(--slate)] mb-2">Example actions</p>
             <ul className="space-y-2 text-sm">
-              {['Contact Emma before 11 AM', 'Offer Thursday promotion', 'Reorder Blonde Toner'].map((t, i) => (
+              {['Confirm 11 AM colour booking', 'Offer Wednesday afternoon gap to overdue regulars', 'Check in with 2 quiet VIP clients'].map((t, i) => (
                 <li key={i} className="flex items-center gap-2.5">
                   <span className="w-5 h-5 rounded-full bg-[var(--sage-soft)] flex items-center justify-center flex-shrink-0">
                     <Icon name="check" size={11} className="text-[var(--sage)]" />
@@ -116,22 +140,22 @@ export default function Landing() {
       {/* How it works */}
       <section id="how" className="max-w-7xl mx-auto px-6 py-20 border-t border-[var(--line)]">
         <p className="text-xs font-semibold uppercase tracking-wide text-[var(--rosewood-deep)] mb-3">How it works</p>
-        <h2 className="font-display text-4xl max-w-xl mb-14">Your business, read by AI every morning.</h2>
+        <h2 className="font-display text-4xl max-w-xl mb-14">Three simple steps. Zero migration.</h2>
         <div className="grid md:grid-cols-3 gap-8">
           {[
             {
-              t: 'Connect your booking data',
-              d: 'Marlowe & Rose links to your existing calendar, POS and retail sales — no new booking system to learn.',
+              t: '1. Export your last 90 days',
+              d: 'Export your last 90 days of appointments from Fresha, Timely or Phorest. It takes two minutes.',
               i: 'grid',
             },
             {
-              t: 'AI finds the leaks',
-              d: 'Every appointment, customer and product is scored continuously for revenue risk, not just reported after the fact.',
+              t: '2. Remove client contact columns',
+              d: 'Delete the name, phone and email columns, then send the file to us by email.',
               i: 'droplet',
             },
             {
-              t: "You get today's actions",
-              d: 'A short, specific list each morning — who to call, what to restock, which chair to fill.',
+              t: '3. Get your 1-page report in 24 hours',
+              d: "See what no-shows cost you, which clients went quiet and what they're worth, and which weekday chairs sat empty.",
               i: 'sparkle',
             },
           ].map((s, i) => (
@@ -146,52 +170,32 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Features */}
+      {/* Features (Only what works today, in plain words) */}
       <section id="features" className="bg-[var(--ink)] text-white py-24">
         <div className="max-w-7xl mx-auto px-6">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[#D98094] mb-3">Features</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-[#D98094] mb-3">What&apos;s included</p>
           <h2 className="font-display text-4xl max-w-xl mb-14">Built to find money, not just show numbers.</h2>
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {[
               {
-                t: 'Revenue leak analysis',
-                d: 'See exactly where margin disappears — no-shows, empty chairs, weak retail attach.',
+                t: 'Where money leaks',
+                d: 'See exactly how much you lost to no-shows, late cancellations and empty weekday chairs.',
                 i: 'trenddown',
               },
               {
-                t: 'No-show prediction',
-                d: 'Every booking scored for cancellation risk, with a specific recommended action.',
+                t: "Who's likely to no-show",
+                d: 'Score upcoming bookings from past attendance history so you know who to confirm first.',
                 i: 'alert',
               },
               {
-                t: 'Customer retention',
-                d: "Know who's going cold before they've decided to leave, with a message ready to send.",
+                t: "Who's going quiet",
+                d: 'Spot regular clients slipping past their usual booking cycle and see what they are worth.',
                 i: 'users',
               },
               {
-                t: 'Staff performance',
-                d: 'Rebooking, retail and utilisation per stylist, with coaching suggestions attached.',
+                t: 'Which stylist rebooks best',
+                d: 'Compare rebooking rates and chair use across your team without digging through spreadsheets.',
                 i: 'star',
-              },
-              {
-                t: 'Inventory intelligence',
-                d: 'Stock levels tied to actual booking demand, not guesswork reorder points.',
-                i: 'box',
-              },
-              {
-                t: 'AI business advisor',
-                d: 'Ask it anything about your salon in plain English and get a grounded answer.',
-                i: 'chat',
-              },
-              {
-                t: 'Live notifications',
-                d: 'The moments that matter, surfaced the instant they happen — nothing buried in a report.',
-                i: 'bell',
-              },
-              {
-                t: 'Executive analytics',
-                d: 'Weekly and monthly trend lines built for a five-second read before opening the doors.',
-                i: 'chart',
               },
             ].map((f, i) => (
               <div key={i} className="card-hover border border-white/10 rounded-2xl p-6 fade-up" style={{ animationDelay: `${i * 60}ms` }}>
@@ -208,7 +212,12 @@ export default function Landing() {
       <section className="max-w-7xl mx-auto px-6 py-24">
         <div className="grid lg:grid-cols-2 gap-14 items-center">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-[var(--rosewood-deep)] mb-3">AI insights</p>
+            <div className="flex flex-wrap items-center gap-3 mb-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--rosewood-deep)]">Leak breakdown</p>
+              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#FCF1E1] text-amber-950 border border-amber-300/70">
+                Example salon, sample data
+              </span>
+            </div>
             <h2 className="font-display text-4xl mb-6">Every leak has a drip. We show you where they land.</h2>
             <p className="text-[var(--slate)] leading-relaxed mb-8">
               Revenue doesn&apos;t disappear all at once — it drips away, appointment by appointment. Marlowe &amp; Rose traces every drip back to a cause and a fix, so nothing gets written off as &quot;a slow week.&quot;
@@ -218,7 +227,7 @@ export default function Landing() {
                 <div key={i}>
                   <div className="flex justify-between text-sm mb-1.5">
                     <span className="font-medium">{r.label}</span>
-                    <span className="font-mono text-[var(--slate)]">{money(r.amt)}/wk</span>
+                    <span className="font-mono text-[var(--slate)]">{money(r.amt)}/wk <span className="text-[11px]">(sample data)</span></span>
                   </div>
                   <div className="h-2 rounded-full bg-[var(--paper)] overflow-hidden">
                     <div className="h-full rounded-full" style={{ width: `${r.value * 2.2}%`, background: r.color }} />
@@ -238,83 +247,56 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Testimonials */}
-      <section className="bg-[var(--paper)] py-24">
-        <div className="max-w-7xl mx-auto px-6">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--rosewood-deep)] mb-3 text-center">Testimonials</p>
-          <h2 className="font-display text-4xl mb-14 text-center">Salon owners, not analysts.</h2>
-          <div className="grid md:grid-cols-3 gap-6">
-            {[
-              {
-                q: "We found £900 a week we didn't know we were losing to empty Wednesday chairs. That's a stylist's wage, back.",
-                n: 'Harriet Lowe',
-                s: 'Owner, The Foxglove Rooms, Bristol',
-              },
-              {
-                q: 'The morning briefing replaced a Monday spreadsheet I used to dread. Now I open the app with my coffee.',
-                n: 'Daniel Osei',
-                s: 'Owner, Osei & Co, Manchester',
-              },
-              {
-                q: 'It told me a client of nine years was going cold before I\'d noticed. That call alone paid for the year.',
-                n: 'Priya Shah',
-                s: 'Owner, Shah Hair Studio, Leeds',
-              },
-            ].map((t, i) => (
-              <div key={i} className="card p-7 fade-up" style={{ animationDelay: `${i * 80}ms` }}>
-                <div className="flex gap-0.5 mb-4 text-[var(--gold)]">
-                  {[...Array(5)].map((_, j) => (
-                    <Icon key={j} name="star" size={14} />
-                  ))}
-                </div>
-                <p className="font-display text-lg leading-snug mb-6">&quot;{t.q}&quot;</p>
-                <p className="text-sm font-semibold">{t.n}</p>
-                <p className="text-xs text-[var(--slate)]">{t.s}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* Founder Note & Future Testimonials */}
+      <TestimonialsSection />
 
       {/* Pricing */}
       <section id="pricing" className="max-w-7xl mx-auto px-6 py-24">
         <p className="text-xs font-semibold uppercase tracking-wide text-[var(--rosewood-deep)] mb-3 text-center">Pricing</p>
-        <h2 className="font-display text-4xl mb-4 text-center">One simple price. Every feature included.</h2>
+        <h2 className="font-display text-4xl mb-4 text-center">Start with a free one-time Leak Check.</h2>
         <p className="text-center text-[var(--slate)] text-sm max-w-md mx-auto mb-14">
-          Early-stage flat pricing for independent UK salons. Any number of chairs, zero tier restrictions.
+          Test it on one past export first. Only pay if you want ongoing monthly reports afterward.
         </p>
         <div className="max-w-lg mx-auto">
           <div className="bg-[var(--ink)] text-white rounded-3xl p-8 sm:p-10 shadow-2xl relative overflow-hidden fade-up">
-            <div className="flex items-center justify-between mb-4">
-              <span className="text-[11px] font-bold uppercase tracking-wider bg-[var(--rosewood)] text-white px-3 py-1 rounded-full">
-                Early Access Plan
-              </span>
-              <span className="text-xs text-white/60">Any number of chairs</span>
-            </div>
-            
-            <h3 className="font-display text-3xl">Complete Salon Intelligence</h3>
-            <p className="text-sm text-white/70 mt-2">
-              For any size salon — from 1 chair to 10+ chairs. Everything you need to eliminate revenue leaks.
-            </p>
-            
-            <div className="my-8 pt-6 border-t border-white/10 flex items-baseline gap-2">
-              <span className="font-display text-5xl">£149</span>
-              <span className="text-white/60 text-base font-normal">/ month</span>
-              <span className="text-xs text-white/40 ml-auto font-medium">Billed monthly · Cancel anytime</span>
+            {/* Free One-Time Leak Check First */}
+            <div className="rounded-2xl bg-white/10 border border-white/15 p-5 mb-7">
+              <div className="flex items-center justify-between gap-2 mb-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider bg-[var(--rosewood)] text-white px-3 py-1 rounded-full">
+                  Step 1 · One-time free check
+                </span>
+                <span className="font-display text-2xl">£0</span>
+              </div>
+              <p className="text-sm text-white/90 font-medium">
+                1-page Revenue Leak Report from one past export, delivered in 24 hours.
+              </p>
+              <p className="text-xs text-white/60 mt-1">
+                No card required · Zero obligation
+              </p>
             </div>
 
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#D98094] mb-4">Everything included:</p>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#D98094]">
+                Founding rate · First 10 salons
+              </p>
+              <span className="text-xs text-white/50 line-through">Standard £79/mo</span>
+            </div>
+            <div className="pb-6 border-b border-white/10 flex items-baseline gap-2">
+              <span className="font-display text-5xl">£39</span>
+              <span className="text-white/60 text-base font-normal">/ month</span>
+              <span className="text-xs text-white/40 ml-auto font-medium">£79/mo after first 10 · Cancel anytime</span>
+            </div>
+
+            <p className="text-xs font-semibold uppercase tracking-wider text-[#D98094] mt-6 mb-4">Everything included:</p>
             <ul className="space-y-3 text-sm mb-8">
               {[
-                'Unlimited chairs & stylist accounts',
-                'Daily AI morning operations briefing',
-                'Automated revenue leak detection & loss alerts',
-                'Predictive no-show scoring & card guarantee triggers',
-                'Customer retention engine & churn recovery alerts',
-                'Staff performance suite & rebooking benchmarks',
-                'AI business advisor with tailored profit recommendations',
-                'Direct booking system & CSV sync (Fresha, Timely, Phorest)',
-                'Dedicated onboarding & direct founder support',
+                'Unlimited chairs & stylist profiles',
+                'Revenue leak breakdown & quiet-client list',
+                'No-show risk scoring from booking history',
+                'Staff rebooking & chair utilisation benchmarks',
+                'AI advisor grounded in your salon numbers',
+                'CSV export onboarding (Fresha, Timely, Phorest, Vagaro, Square)',
+                'Direct founder support',
               ].map((f, j) => (
                 <li key={j} className="flex items-center gap-3">
                   <span className="w-5 h-5 rounded-full bg-white/10 flex items-center justify-center flex-shrink-0">
@@ -326,15 +308,31 @@ export default function Landing() {
             </ul>
 
             <button
-              onClick={() => router.push('/login')}
+              onClick={scrollToForm}
               className="w-full text-center rounded-full py-3.5 font-semibold text-sm bg-white text-[var(--ink)] hover:bg-[#FBE7E9] transition-colors"
             >
-              Get started
+              Get my free Leak Report
             </button>
             <p className="text-center text-xs text-white/50 mt-4">
-              No hidden setup fees · 14-day money-back guarantee
+              No hidden setup fees · No long-term lock-in
             </p>
           </div>
+        </div>
+      </section>
+
+      {/* Request Form */}
+      <section id="request-report" className="bg-[var(--paper)] py-24">
+        <div className="max-w-2xl mx-auto px-6">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[var(--rosewood-deep)] mb-3 text-center">
+            Free 90-Day Audit
+          </p>
+          <h2 className="font-display text-3xl sm:text-4xl mb-4 text-center">
+            Get your free Leak Report
+          </h2>
+          <p className="text-center text-sm text-[var(--slate)] mb-10">
+            Tell us which booking system you use. We&apos;ll send simple 2-minute export instructions so you don&apos;t have to share any client names, phones, or emails.
+          </p>
+          <LeakReportForm />
         </div>
       </section>
 
@@ -345,20 +343,32 @@ export default function Landing() {
         <div className="space-y-3">
           {[
             {
-              q: 'Does this replace my booking system?',
-              a: "No. Marlowe & Rose sits on top of the booking, POS and retail data you already have — it's an operations layer, not a new system to migrate into.",
+              q: 'What do I send you?',
+              a: 'Just a CSV or Excel export of your last 90 days of appointments from Fresha, Timely, Phorest, Vagaro, or Square (date, time, service, price, status, stylist, and an anonymous client ID).',
             },
             {
-              q: 'How does the AI make recommendations?',
-              a: "It scores every appointment, customer and product against your salon's own historical patterns, then ranks the actions most likely to recover lost revenue.",
+              q: "Do I need to give you my clients' names?",
+              a: 'No. Please delete the client name, phone number, and email columns before sending the file. We match repeat visits using an anonymous client ID so you can look up the right people inside your own system.',
             },
             {
-              q: 'Can each stylist see their own numbers?',
-              a: 'Yes — staff performance can be shared individually or kept owner-only, your choice.',
+              q: 'What happens to my file?',
+              a: 'We use your export strictly to build your 1-page Leak Report, and we permanently delete the file within 7 days of sending your report—or immediately if you ask us to.',
             },
             {
-              q: 'Is my client data secure?',
-              a: "All data is encrypted in transit and at rest, and nothing is shared outside your salon's account.",
+              q: 'How fast do I get the report?',
+              a: 'Within 24 hours of sending your anonymised export.',
+            },
+            {
+              q: 'Who is behind this?',
+              a: 'Marlowe & Rose is built and run by Karan Waman, an independent software developer based in India. You can email him directly anytime at marloweandrose@gmail.com.',
+            },
+            {
+              q: 'Does this replace Fresha?',
+              a: "No. Marlowe & Rose sits alongside the booking system you already use — it's an analysis and retention layer, not a new calendar to migrate into.",
+            },
+            {
+              q: 'Is my data safe?',
+              a: 'Yes. Traffic on the site is encrypted in transit over HTTPS, you remove all personal client contact details before sending your export, and nothing is ever shared outside your salon.',
             },
           ].map((f, i) => (
             <FaqItem key={i} f={f} />
@@ -376,36 +386,42 @@ export default function Landing() {
               </div>
               <span className="font-display text-lg text-white">Marlowe &amp; Rose</span>
             </div>
-            <p className="text-xs max-w-xs">AI operations for independent salons across the UK, US and Europe.</p>
+            <p className="text-xs max-w-xs leading-relaxed">
+              Built by Karan Waman (based in India) for independent salons in the UK &amp; US.
+            </p>
+            <a href="mailto:marloweandrose@gmail.com" className="text-xs text-[#D98094] hover:underline mt-2 inline-block">
+              marloweandrose@gmail.com
+            </a>
           </div>
           <div className="grid grid-cols-3 gap-10 text-sm">
             <div>
               <p className="text-white font-semibold mb-3 text-xs uppercase tracking-wide">Product</p>
               <ul className="space-y-2">
-                <li>Features</li>
-                <li>Pricing</li>
-                <li>Demo</li>
+                <li><a href="#features" className="hover:text-white">What&apos;s included</a></li>
+                <li><a href="#pricing" className="hover:text-white">Pricing</a></li>
+                <li><Link href="/sample-report" className="hover:text-white">Sample report</Link></li>
               </ul>
             </div>
             <div>
-              <p className="text-white font-semibold mb-3 text-xs uppercase tracking-wide">Company</p>
+              <p className="text-white font-semibold mb-3 text-xs uppercase tracking-wide">Get started</p>
               <ul className="space-y-2">
-                <li>About</li>
-                <li>Careers</li>
-                <li>Contact</li>
+                <li><a href="#request-report" className="hover:text-white">Free Leak Report</a></li>
+                <li><Link href="/login" className="hover:text-white">Sign in</Link></li>
+                <li><a href="mailto:marloweandrose@gmail.com" className="hover:text-white">Contact</a></li>
               </ul>
             </div>
             <div>
               <p className="text-white font-semibold mb-3 text-xs uppercase tracking-wide">Legal</p>
               <ul className="space-y-2">
-                <li>Privacy</li>
-                <li>Terms</li>
+                <li><Link href="/privacy" className="hover:text-white">Privacy Policy</Link></li>
+                <li><Link href="/terms" className="hover:text-white">Terms of Service</Link></li>
               </ul>
             </div>
           </div>
         </div>
-        <div className="max-w-7xl mx-auto px-6 mt-10 pt-6 border-t border-white/10 text-xs">
-          © 2026 Marlowe &amp; Rose Revenue Intelligence. All rights reserved.
+        <div className="max-w-7xl mx-auto px-6 mt-10 pt-6 border-t border-white/10 text-xs flex flex-wrap justify-between gap-2">
+          <span>© 2026 Marlowe &amp; Rose · Karan Waman. All rights reserved.</span>
+          <span>Contact: marloweandrose@gmail.com</span>
         </div>
       </footer>
     </div>

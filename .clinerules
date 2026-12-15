@@ -1,0 +1,65 @@
+# Marlowe & Rose (Salon Revenue Intelligence) — Cline Project Rules
+
+## 1. Project Purpose, Tech Stack & Architecture
+**Purpose:** AI-powered revenue intelligence platform for independent multi-chair salons. Helps owners spot revenue leaks, predict high-risk no-shows, recover overdue regular clients, track staff rebooking/utilization, and consult an AI Business Advisor—working alongside existing booking software via CSV imports (and future API/webhook sync).
+
+**Tech Stack:**
+- **Frontend (`src/`):** Next.js `16.2.12` (App Router), React `19.2.4`, TypeScript `^5`, Tailwind CSS `^4`, Chart.js `^4.5.1`. Deployed on Vercel (`https://marloweandrose.vercel.app`).
+- **Backend (`backend-api/`):** Fastify `^5.11.0`, Prisma `^5.22.0` (`@prisma/client`), `bcryptjs`, `@fastify/jwt`, `@fastify/cors`, TypeScript `^7.0.2`. Deployed on Render.
+- **AI:** Groq Chat Completions API (`llama-3.1-8b-instant`, `openai/gpt-oss-20b`, `llama-3.3-70b-versatile` in Next.js route; `qwen/qwen3.8-27b` + fallbacks in `aiService.ts`).
+
+**Folder Architecture:**
+- `src/app/` — Next.js App Router pages (`page.tsx` landing, `login/page.tsx`, `app/` authenticated shell & subpages: `advisor`, `analytics`, `inventory`, `leak`, `noshow`, `retention`, `staff`, plus `api/ai/advisor/route.ts`, `sitemap.ts`, `robots.ts`).
+- `src/features/` — Feature UI modules (`advisor/Advisor.tsx`, `advisor/AdvisorMessage.tsx`, `dashboard/Dashboard.tsx`, `dashboard/KpiCard.tsx`, `analytics/`, `inventory/`, `leak/`, `noshow/`, `retention/`, `staff/`).
+- `src/components/` — Reusable UI (`ui/Icon.tsx`, `ui/RiskPill.tsx`, `ui/AnimatedNumber.tsx`, `ui/Tooltip.tsx`) and layout (`shared/AppLayoutShell.tsx`, `shared/Topbar.tsx`, `shared/Sidebar.tsx`, `shared/FaqItem.tsx`, `shared/NotifPanel.tsx`).
+- `src/lib/` — `api.ts` (central fetch wrapper with standalone Demo Mode fallback), `utils.ts`, `api/auth.ts`, `api/client.ts`.
+- `src/data/mock.ts` — Demo Mode dataset (`stylists`, `customers`, `noshows`, `products`, `revenueLeakData`, `weeklyRevenue`).
+- `backend-api/src/` — `server.ts`, `prisma.ts`, `routes/` (`auth.ts`, `customers.ts`, `staff.ts`, `services.ts`, `appointments.ts`, `payments.ts`, `inventory.ts`, `analytics.ts`, `ai.ts`, etc.), `services/` (`analyticsService.ts`, `aiService.ts`).
+- `backend-api/prisma/` — `schema.prisma`, `migrations/`, `seed.ts`.
+- `backend-api/scripts/` — `import-data.ts` and `normalizers/` (Fresha, Timely, Treatwell, generic CSV adapters + locale/date utilities).
+
+---
+
+## 2. Coding Conventions, Validation & Security Patterns
+- **Next.js 16 Awareness:** Check `node_modules/next/dist/docs/` if modifying Next.js config/routing APIs (per `AGENTS.md`).
+- **Runtime Validation (CRITICAL):** TypeScript `as` casts are erased at runtime. Every `POST`/`PUT`/`PATCH` route must validate `request.body` at runtime (Fastify JSON `schema` or explicit `typeof` / `Number.isFinite` / `Array.isArray` checks).
+- **No Mass Assignment:** Never spread `...body` into Prisma `.create()` or `.update()`. Always whitelist allowed fields explicitly.
+- **Multi-Tenant Isolation & IDOR Prevention:**
+  - Always read `salonId` from the verified JWT (`request.user.salonId`), never from `request.body`, query params, or URL params.
+  - On write routes (`POST /api/appointments`, `POST /api/payments`, etc.), verify in Prisma that referenced `customerId`, `staffId`, `serviceIds`, and `appointmentId` belong to `user.salonId` before writing.
+- **Auth & Server Hardening (`backend-api/src/server.ts`, `routes/auth.ts`):**
+  - Production requires `JWT_SECRET` env var (startup fails if missing in `production`).
+  - `CORS_ORIGIN` must be locked to the live frontend origin in production.
+  - Unauthenticated `/auth/reset-password` is disabled to prevent account takeover; authenticated `/auth/change-password` verifies `currentPassword` via `bcryptjs`.
+  - Sliding-window rate limiting and security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`) are enforced in `server.ts`.
+  - `src/app/api/ai/advisor/route.ts` enforces per-IP rate limiting (15 req/min), 500-char query cap, and safe array checks on `history`.
+- **AI Formatting:** `AdvisorMessage.tsx` parses `**bold**`, `*italic*`, markdown/tab tables, risk/currency badges, and Outreach Draft copy cards. Keep AI responses clean without leaking raw markdown asterisks.
+
+---
+
+## 3. Key Module Connections (Do Not Duplicate)
+- **Frontend API Layer:** All client API calls go through `fetchApi()` in `src/lib/api.ts`. When `salon_token === 'demo-token'` or `NEXT_PUBLIC_DEMO_MODE === 'true'`, it serves mock data and routes `/api/ai/advisor` to Next.js `src/app/api/ai/advisor/route.ts`. Do not bypass `fetchApi()` with raw `fetch` calls.
+- **Analytics Anchor Date:** `AnalyticsService` in `backend-api/src/services/analyticsService.ts` anchors period windows to the latest appointment date (`getDataAnchorDate`) so historical CSV imports display accurate monthly metrics rather than £0.
+- **CSV Import Engine:** Reuse `backend-api/scripts/normalizers/` (`adapter-registry.ts`, `locale-engine.ts`, `date-utils.ts`, `status-map.ts`) rather than writing new CSV parsers.
+
+---
+
+## 4. Strict Safety Rules for AI Coding Agents
+1. **Inspect Before Editing:** Always read the target file/function first before proposing or making edits.
+2. **Minimal, Targeted Changes:** Edit only what is needed for the current task. Never delete, refactor, or rewrite unrelated working code.
+3. **Never Modify Existing App Logic Unrequested:** Preserve existing comments, Demo Mode fallbacks, and UI behavior unless explicitly asked.
+4. **Protect Secrets:** Never read, print, or commit `.env`, `.env.production`, API keys, or `JWT_SECRET`.
+5. **Verify After Every Code Change:**
+   - Frontend: `npx tsc --noEmit` (from project root)
+   - Backend: `npx --prefix backend-api tsc --noEmit -p backend-api/tsconfig.json`
+
+---
+
+## 5. Current Status & Next Steps
+- **Completed:**
+  - Full-stack SaaS app deployed (Vercel frontend + Render Fastify/Prisma backend + Groq AI Advisor).
+  - Locale-aware CSV import engine with chunked batch upserts.
+  - Security hardening: locked `/auth/reset-password`, added `/auth/change-password`, fixed IDOR on appointments/payments, removed `...body` mass assignment, added rate limiting, security headers, and strict `JWT_SECRET` production guard.
+  - Fixed AI Advisor Groq `404` model failover (`llama-3.1-8b-instant` -> `openai/gpt-oss-20b` -> `llama-3.3-70b-versatile`) and `*italic*` rendering in `AdvisorMessage.tsx`.
+- **Active Next Steps (Landing Page & Conversion Overhaul):**
+  - Implement the 11-point landing page trust & conversion updates on `src/app/page.tsx` and supporting pages (replace unverified testimonials with founder note, label sample £ leak numbers, honest 3-step CSV export flow, "Get my free Leak Report" CTA + sample report page, request form, FAQ updates, Privacy/Terms pages, and updated SEO/OG metadata).
