@@ -115,11 +115,11 @@ export async function fetchApi(endpoint: string, options: RequestInit = {}) {
     await delay(600);
     return {
       data: {
-        revenue: 2840,
-        noShowRate: 8,
-        utilisationRate: 72,
-        revenueDeltaPct: 12,
-        appointments: { total: 46, completed: 33, noShows: 4, cancelled: 3 },
+        revenue: 19610,
+        noShowRate: 7.7,
+        utilisationRate: 87,
+        revenueDeltaPct: 8,
+        appointments: { total: 248, completed: 215, noShows: 19, cancelled: 14 },
       }
     };
   }
@@ -128,15 +128,15 @@ export async function fetchApi(endpoint: string, options: RequestInit = {}) {
     await delay(400);
     return {
       data: {
-        bookingsThisMonth: 46,
-        noShowRate: 8.7,
+        bookingsThisMonth: 248,
+        noShowRate: 7.7,
         noShowRateDelta: -1.1,
-        newCustomers: 6,
-        newCustomersDelta: null,
+        newCustomers: 28,
+        newCustomersDelta: 12,
         retailSales: null,
         monthlyRevenueChart: {
           labels: ['May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'],
-          values: [0, 0, 0, 0, 0, 2840],
+          values: [16200, 17450, 18900, 17800, 18150, 19610],
         },
       }
     };
@@ -144,7 +144,37 @@ export async function fetchApi(endpoint: string, options: RequestInit = {}) {
 
   if (endpoint === '/api/analytics/noshow-prediction') {
     await delay(300);
-    return { data: { appointments: [], highRiskCount: 0, avgRisk: 0, revenueAtRisk: 0 } };
+    const prices = [185, 75, 140, 65, 55];
+    const stylistsList = ['Chloe Bennett', 'Jack Sullivan', 'Priya Anand', 'Olivia Hart', 'Marcus Reid'];
+    const now = new Date();
+    const appointments = noshows.map((n, i) => {
+      const [time, modifier] = n.time.split(' ');
+      let [hours, minutes] = time.split(':').map(Number);
+      if (modifier === 'PM' && hours < 12) hours += 12;
+      if (modifier === 'AM' && hours === 12) hours = 0;
+      const aptDate = new Date(now);
+      aptDate.setHours(hours, minutes, 0, 0);
+      return {
+        id: n.id,
+        status: 'SCHEDULED',
+        date: aptDate.toISOString(),
+        risk: n.risk,
+        riskReason: n.reason,
+        customer: { name: n.customer },
+        staff: { name: stylistsList[i] || 'Chloe Bennett' },
+        services: [{ priceAtBooking: prices[i] ?? 80 }],
+        serviceRevenue: prices[i] ?? 80,
+      };
+    });
+    const highRisk = appointments.filter(a => a.risk >= 70);
+    return {
+      data: {
+        appointments,
+        highRiskCount: highRisk.length,
+        avgRisk: Math.round(appointments.reduce((s, a) => s + a.risk, 0) / appointments.length),
+        revenueAtRisk: highRisk.reduce((s, a) => s + a.serviceRevenue, 0),
+      }
+    };
   }
 
   if (endpoint === '/api/analytics/briefing') {
@@ -165,16 +195,16 @@ export async function fetchApi(endpoint: string, options: RequestInit = {}) {
     await delay(350);
     return {
       data: {
-        totalLostWeekly: 3500,
-        totalLostMonthly: 15155,
+        totalLostWeekly: 810,
+        totalLostMonthly: 3510,
         largestCausePercent: 32,
         largestCauseLabel: 'No-shows',
-        recoverableMonthly: 2100,
+        recoverableMonthly: 1620,
         breakdown: revenueLeakData,
         recommendations: [
-          { t: 'Tighten no-show policy', d: 'Require card guarantees for first-time bookings — could recover ~£1,120/wk.', tag: 'No-shows' },
+          { t: 'Tighten no-show policy', d: 'Require card guarantees for first-time bookings — could recover ~£260/wk.', tag: 'No-shows' },
           { t: 'Add checkout prompts for stylists', d: 'Jack and Marcus have the lowest retail attach — a simple prompt script could lift sales 15%.', tag: 'Retail' },
-          { t: 'Fill Wednesday afternoons', d: 'Consistently 40% empty — a loyalty flash offer could convert 6–8 extra bookings a week.', tag: 'Empty chairs' },
+          { t: 'Fill Wednesday afternoons', d: 'Consistently 40% empty — a loyalty flash offer could convert 3–4 extra bookings a week.', tag: 'Empty chairs' },
           { t: 'Automate late-arrival buffers', d: 'Adding a 10-minute buffer to peak slots reduces knock-on delays without cutting capacity.', tag: 'Late arrivals' },
         ],
       }
@@ -248,7 +278,7 @@ export async function fetchApi(endpoint: string, options: RequestInit = {}) {
 
   if (endpoint === '/api/inventory') {
     await delay(300);
-    return { data: { items: products, lowStockCount: 3 } };
+    return { data: { items: products, lowStockCount: products.filter(p => p.days <= 7).length } };
   }
 
   if (endpoint === '/api/import') {

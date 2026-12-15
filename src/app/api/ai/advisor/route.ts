@@ -3,11 +3,11 @@ import { NextResponse } from 'next/server';
 // -- Live salon context fed to the AI ----------------------------------------
 const DEMO_CONTEXT = {
     financials: {
-        totalRevenue: '£2,840',
-        noShowRate: '8%',
-        appointmentsTotal: 46,
-        appointmentsCompleted: 33,
-        appointmentsNoShows: 4,
+        totalRevenue: '£19,610',
+        noShowRate: '7.7%',
+        appointmentsTotal: 248,
+        appointmentsCompleted: 215,
+        appointmentsNoShows: 19,
     },
     atRiskCustomers: [
         { name: 'Grace Holloway', lifetimeValue: '£1,840', daysOverdue: 35, riskScore: '92%', lastVisit: '11 weeks ago' },

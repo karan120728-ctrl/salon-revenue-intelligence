@@ -94,9 +94,9 @@ export default function Login() {
         </div>
         <div className="relative z-10">
           <p className="font-display text-3xl leading-snug max-w-md">
-            &quot;It told me a client of nine years was going cold before I&apos;d noticed.&quot;
+            &ldquo;I built this because salon owners lose money in places their booking system doesn&apos;t show them.&rdquo;
           </p>
-          <p className="text-white/60 text-sm mt-4">Priya Shah — Owner, Shah Hair Studio</p>
+          <p className="text-white/60 text-sm mt-4">Karan Waman — Founder, Marlowe &amp; Rose · Based in India</p>
         </div>
         <p className="text-xs text-white/40 relative z-10">
           © 2026 Marlowe &amp; Rose Revenue Intelligence

@@ -102,11 +102,11 @@ export const notifications: Notification[] = [
 ];
 
 export const revenueLeakData: RevenueLeakItem[] = [
-  { label: 'No-shows', value: 32, amt: 1120, color: '#C4485A' },
-  { label: 'Late arrivals', value: 18, amt: 630, color: '#D98094' },
-  { label: 'Low retail attach', value: 22, amt: 770, color: '#C99A45' },
-  { label: 'Empty chairs', value: 16, amt: 560, color: '#8C93A6' },
-  { label: 'Inactive customers', value: 12, amt: 420, color: '#3E4257' },
+  { label: 'No-shows', value: 32, amt: 260, color: '#C4485A' },
+  { label: 'Late arrivals', value: 18, amt: 145, color: '#D98094' },
+  { label: 'Low retail attach', value: 22, amt: 180, color: '#C99A45' },
+  { label: 'Empty chairs', value: 16, amt: 130, color: '#8C93A6' },
+  { label: 'Inactive customers', value: 12, amt: 95, color: '#3E4257' },
 ];
 
 export const weeklyRevenue: WeeklyRevenueItem[] = [

@@ -7,7 +7,7 @@ import RiskPill from '@/components/ui/RiskPill';
 import { money } from '@/lib/utils';
 import { fetchApi } from '@/lib/api';
 
-function MessagePanel({ customer, onClose }: { customer: any; onClose: () => void }) {
+function MessagePanel({ customer, onClose, onSent }: { customer: any; onClose: () => void; onSent: (name: string) => void }) {
   const [msg, setMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -20,6 +20,13 @@ function MessagePanel({ customer, onClose }: { customer: any; onClose: () => voi
     );
     return () => clearTimeout(t);
   }, [customer]);
+
+  const handleSend = () => {
+    if (!msg) return;
+    navigator.clipboard?.writeText(msg).catch(() => {});
+    onSent(customer.name);
+    onClose();
+  };
 
   return (
     <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={onClose}>
@@ -45,9 +52,9 @@ function MessagePanel({ customer, onClose }: { customer: any; onClose: () => voi
           <>
             <div className="bg-[var(--paper)] rounded-xl p-4 text-sm leading-relaxed">{msg}</div>
             <div className="flex gap-3 mt-5">
-              <button className="btn-primary flex-1 justify-center text-sm !py-2.5">
+              <button onClick={handleSend} className="btn-primary flex-1 justify-center text-sm !py-2.5">
                 <Icon name="send" size={14} />
-                Send message
+                Copy &amp; mark sent
               </button>
               <button onClick={onClose} className="btn-secondary flex-1 text-sm !py-2.5">
                 Cancel
@@ -64,11 +71,13 @@ export default function Retention() {
   const [sel, setSel] = useState<any | null>(null);
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [sentCount, setSentCount] = useState(31);
+  const [toast, setToast] = useState('');
 
   useEffect(() => {
     fetchApi('/api/analytics/churn')
       .then((res: any) => {
-        const customers = res.data;
+        const customers = [...(res.data ?? [])].sort((a: any, b: any) => (b.risk ?? 0) - (a.risk ?? 0));
         setData({
           customers: customers.map((c: any) => ({
             ...c,
@@ -88,15 +97,28 @@ export default function Retention() {
       .finally(() => setLoading(false));
   }, []);
 
+  const handleMessageSent = (name: string) => {
+    setSentCount((c) => c + 1);
+    setToast(`Win-back message copied for ${name} and logged.`);
+    setTimeout(() => setToast(''), 3500);
+  };
+
   if (loading) return <div className="p-8 text-sm text-[var(--slate)]">Loading retention data...</div>;
   if (!data) return <div className="p-8 text-sm text-red-500">Failed to load data</div>;
 
   return (
     <div className="p-5 lg:p-8 space-y-6 fade-up">
+      {toast && (
+        <div className="rounded-xl bg-[var(--sage-soft)] border border-emerald-200 px-4 py-3 text-sm font-medium text-[var(--sage)] flex items-center gap-2">
+          <Icon name="check" size={16} />
+          {toast}
+        </div>
+      )}
+
       <div className="grid sm:grid-cols-3 gap-4">
         <KpiCard i={0} label="At risk of churn" value={data.totalAtRisk} icon="users" />
         <KpiCard i={1} label="Avg. lifetime value" value={data.avgLtv} prefix="£" icon="chart" />
-        <KpiCard i={2} label="Win-backs sent this month" value={31} icon="send" />
+        <KpiCard i={2} label="Win-backs sent this month" value={sentCount} icon="send" />
       </div>
 
       <div className="card p-6">
@@ -141,7 +163,7 @@ export default function Retention() {
         </div>
       </div>
 
-      {sel && <MessagePanel customer={sel} onClose={() => setSel(null)} />}
+      {sel && <MessagePanel customer={sel} onClose={() => setSel(null)} onSent={handleMessageSent} />}
     </div>
   );
 }

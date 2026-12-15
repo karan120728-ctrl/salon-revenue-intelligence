@@ -103,6 +103,15 @@ function detectSource(headers: string[]): { id: string; displayName: string } {
   ) {
     return { id: 'fresha', displayName: 'Fresha' };
   }
+  if (lc.some(h => h === 'serviceprovider' || h.includes('vagaro'))) {
+    return { id: 'vagaro', displayName: 'Vagaro' };
+  }
+  if (
+    lc.some(h => h.includes('square') || h === 'staffmember' || h === 'bookingstatus') &&
+    lc.some(h => h === 'startdate' || h.includes('date'))
+  ) {
+    return { id: 'square', displayName: 'Square Appointments' };
+  }
   if (lc.some(h => h === 'bookingid' || h === 'starttime') && lc.some(h => h === 'staff' || h === 'employee')) {
     return { id: 'timely', displayName: 'Timely' };
   }
@@ -295,7 +304,7 @@ export const ImportService = {
         });
       }
 
-      const staffName = pick(row, 'staff_name', 'staff name', 'team_member', 'team member', 'team', 'staff', 'stylist', 'therapist', 'employee');
+      const staffName = pick(row, 'staff_name', 'staff name', 'team_member', 'team member', 'service_provider', 'service provider', 'staff_member', 'staff member', 'team', 'staff', 'stylist', 'therapist', 'employee');
       if (staffName && !staffMap.has(staffName)) {
         staffMap.set(staffName, { externalId: staffName, name: staffName, role: 'Stylist' });
       }
@@ -306,7 +315,7 @@ export const ImportService = {
         serviceMap.set(serviceName, { externalId: serviceName, name: serviceName, price });
       }
 
-      const status = normalizeApptStatus(pick(row, 'status', 'booking_state', 'booking state', 'appointment_status', 'appointment status', 'state'));
+      const status = normalizeApptStatus(pick(row, 'status', 'booking_state', 'booking state', 'booking_status', 'booking status', 'appointment_status', 'appointment status', 'state'));
 
       if (!seenAppts.has(apptId)) {
         seenAppts.add(apptId);

@@ -15,6 +15,7 @@ const TITLES: Record<string, string> = {
   '/app/inventory': 'Inventory',
   '/app/advisor': 'AI Business Advisor',
   '/app/analytics': 'Analytics',
+  '/app/import': 'Import CSV',
 };
 
 export default function AppLayoutShell({ children }: { children: React.ReactNode }) {

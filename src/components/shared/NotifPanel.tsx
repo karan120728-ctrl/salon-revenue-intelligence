@@ -20,7 +20,7 @@ export default function NotifPanel({ open, onClose }: NotifPanelProps) {
         </button>
       </div>
 
-      <div className="overflow-y-auto h-[calc(100vh-72px)]">
+      <div className="overflow-y-auto overflow-x-hidden h-[calc(100vh-72px)]">
         {notifications.map((n, i) => (
           <div key={i} className="flex gap-3 px-5 py-4 border-b border-[var(--line)] hover:bg-[var(--paper)]">
             <div
@@ -36,9 +36,9 @@ export default function NotifPanel({ open, onClose }: NotifPanelProps) {
             >
               <Icon name={n.icon} size={16} />
             </div>
-            <div>
-              <p className="text-sm font-semibold">{n.title}</p>
-              <p className="text-xs text-[var(--slate)] mt-0.5">{n.body}</p>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold break-words">{n.title}</p>
+              <p className="text-xs text-[var(--slate)] mt-0.5 break-words">{n.body}</p>
               <p className="text-[11px] text-[var(--slate)] mt-1.5 font-mono">{n.time}</p>
             </div>
           </div>

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Icon from '@/components/ui/Icon';
 import { fetchApi } from '@/lib/api';
+import { previewCsvInBrowser } from '@/lib/csvPreview';
 
 interface ImportResult {
   sourceSystem: string;
@@ -63,8 +64,15 @@ export default function CsvImport() {
     setNeedsLocaleChoice(false);
 
     const chosenLocale = overrideLocale ?? (locale === 'AUTO' ? undefined : locale);
+    const token = typeof window !== 'undefined' ? localStorage.getItem('salon_token') || '' : '';
+    const isDemo = !token || token === 'demo-token' || process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
 
     try {
+      if (dryRun && isDemo) {
+        const preview = previewCsvInBrowser(csvText, chosenLocale);
+        setResult(preview);
+        return;
+      }
       const res = await fetchApi('/api/import', {
         method: 'POST',
         body: JSON.stringify({
@@ -91,7 +99,7 @@ export default function CsvImport() {
         <div>
           <h2 className="font-display text-2xl">Import Booking CSV</h2>
           <p className="text-sm text-[var(--slate)] mt-1">
-            Automatically detects <strong>Fresha</strong>, <strong>Timely</strong>, <strong>Treatwell</strong>, or <strong>Custom / Anonymised CSVs</strong> (including initials like <code>S.M.</code> paired with <code>client_id</code> like <code>C001</code>).
+            Automatically detects <strong>Square</strong>, <strong>Vagaro</strong>, <strong>Fresha</strong>, <strong>Timely</strong>, <strong>Treatwell</strong>, or <strong>Custom / Anonymised CSVs</strong> (including initials like <code>S.M.</code> paired with <code>client_id</code> like <code>C001</code>).
           </p>
         </div>
 
