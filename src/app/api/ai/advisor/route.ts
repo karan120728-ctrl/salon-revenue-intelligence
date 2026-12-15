@@ -108,7 +108,14 @@ export async function POST(req: Request) {
             );
         }
 
-        const { query, history = [] } = await req.json();
+        const { query, history = [], customContext } = await req.json();
+
+        const hasValidCustomContext =
+            customContext &&
+            typeof customContext === 'object' &&
+            !Array.isArray(customContext) &&
+            JSON.stringify(customContext).length <= 6000;
+        const activeContext = hasValidCustomContext ? customContext : DEMO_CONTEXT;
 
         if (!query || typeof query !== 'string' || query.trim().length === 0) {
             return NextResponse.json({ answer: 'Please ask a valid question.' }, { status: 400 });
@@ -165,7 +172,11 @@ export async function POST(req: Request) {
             year: 'numeric',
         });
 
-        const systemPromptWithDate = `${SYSTEM_PROMPT}
+        const basePrompt = SYSTEM_PROMPT.replace(
+            JSON.stringify(DEMO_CONTEXT, null, 2),
+            JSON.stringify(activeContext, null, 2)
+        );
+        const systemPromptWithDate = `${basePrompt}
 
 DATE CONTEXT:
 - Today's current date is ${realToday}.

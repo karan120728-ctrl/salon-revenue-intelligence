@@ -38,7 +38,17 @@ export class AmbiguousDateError extends Error {
   }
 }
 
+function sanitizeCellText(raw: string, maxLen = 80): string {
+  if (!raw) return '';
+  // Strip leading spreadsheet formula triggers (=, +, -, @, tab, CR) and cap length
+  const stripped = raw.trim().replace(/^[=+\-@\t\r]+/, '').trim();
+  return stripped.slice(0, maxLen);
+}
+
 export function parseCSV(content: string): { headers: string[]; rows: Record<string, string>[] } {
+  if (content.includes('\0')) {
+    throw new Error('Invalid file: binary or null bytes detected. Please upload a plain UTF-8 .csv file.');
+  }
   const lines = content.split(/\r?\n/).filter(l => l.trim() !== '');
   if (lines.length < 2) {
     throw new Error('CSV must have a header row and at least one data row.');
@@ -273,12 +283,11 @@ export const ImportService = {
         return;
       }
 
-      const customerIdCol = pick(row, 'client_id', 'client id', 'customer_id', 'customer id', 'client_ref', 'client ref', 'customer_ref', 'customer ref');
-      const customerName =
-        pick(row, 'customer_name', 'customer name', 'client_full_name', 'client full name', 'client_name', 'client name', 'customer', 'client', 'name') ||
-        customerIdCol;
-      const customerEmail = pick(row, 'customer_email', 'customer email', 'client_email_address', 'client email address', 'client_email', 'client email', 'email');
-      const customerPhone = pick(row, 'customer_phone', 'customer phone', 'mobile_number', 'mobile number', 'mobile', 'phone', 'telephone', 'client_phone');
+      const customerIdCol = sanitizeCellText(pick(row, 'client_id', 'client id', 'customer_id', 'customer id', 'client_ref', 'client ref', 'customer_ref', 'customer ref'), 60);
+      const rawCustomerName = pick(row, 'customer_name', 'customer name', 'client_full_name', 'client full name', 'client_name', 'client name', 'customer', 'client', 'name');
+      const customerName = sanitizeCellText(rawCustomerName, 80) || customerIdCol;
+      const customerEmail = sanitizeCellText(pick(row, 'customer_email', 'customer email', 'client_email_address', 'client email address', 'client_email', 'client email', 'email'), 100);
+      const customerPhone = sanitizeCellText(pick(row, 'customer_phone', 'customer phone', 'mobile_number', 'mobile number', 'mobile', 'phone', 'telephone', 'client_phone'), 40);
 
       // Priority: email -> explicit client_id -> name+phone -> phone/name (keeps "S.M." + C001 separate from "S.M." + C002)
       let customerExtId = customerEmail ? customerEmail.toLowerCase() : '';
@@ -304,12 +313,12 @@ export const ImportService = {
         });
       }
 
-      const staffName = pick(row, 'staff_name', 'staff name', 'team_member', 'team member', 'service_provider', 'service provider', 'staff_member', 'staff member', 'team', 'staff', 'stylist', 'therapist', 'employee');
+      const staffName = sanitizeCellText(pick(row, 'staff_name', 'staff name', 'team_member', 'team member', 'service_provider', 'service provider', 'staff_member', 'staff member', 'team', 'staff', 'stylist', 'therapist', 'employee'), 80);
       if (staffName && !staffMap.has(staffName)) {
         staffMap.set(staffName, { externalId: staffName, name: staffName, role: 'Stylist' });
       }
 
-      const serviceName = pick(row, 'service_name', 'service name', 'treatment_description', 'treatment description', 'treatment', 'service', 'service_description', 'item') || 'Salon Service';
+      const serviceName = sanitizeCellText(pick(row, 'service_name', 'service name', 'treatment_description', 'treatment description', 'treatment', 'service', 'service_description', 'item'), 80) || 'Salon Service';
       const price = parseCurrency(pick(row, 'price', 'appointment_price_gbp', 'price_gbp', 'service_price', 'service price', 'amount', 'cost', 'total'), decimal);
       if (!serviceMap.has(serviceName)) {
         serviceMap.set(serviceName, { externalId: serviceName, name: serviceName, price });

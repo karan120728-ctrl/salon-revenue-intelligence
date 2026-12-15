@@ -1,4 +1,5 @@
 import { stylists, customers, products, revenueLeakData, noshows, weeklyRevenue, notifications, advisorResponses } from '@/data/mock';
+import { getBrowserCsvData } from '@/lib/csvPreview';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
@@ -111,7 +112,10 @@ export async function fetchApi(endpoint: string, options: RequestInit = {}) {
     return { success: true, message: 'Password has been reset successfully' };
   }
 
+  const browserCsv = getBrowserCsvData();
+
   if (endpoint === '/api/analytics/overview') {
+    if (browserCsv) return { data: browserCsv.overview };
     await delay(600);
     return {
       data: {
@@ -125,6 +129,7 @@ export async function fetchApi(endpoint: string, options: RequestInit = {}) {
   }
 
   if (endpoint === '/api/analytics/monthly') {
+    if (browserCsv) return { data: browserCsv.monthly };
     await delay(400);
     return {
       data: {
@@ -143,6 +148,7 @@ export async function fetchApi(endpoint: string, options: RequestInit = {}) {
   }
 
   if (endpoint === '/api/analytics/noshow-prediction') {
+    if (browserCsv) return { data: browserCsv.noshowPrediction };
     await delay(300);
     const prices = [185, 75, 140, 65, 55];
     const stylistsList = ['Chloe Bennett', 'Jack Sullivan', 'Priya Anand', 'Olivia Hart', 'Marcus Reid'];
@@ -178,6 +184,7 @@ export async function fetchApi(endpoint: string, options: RequestInit = {}) {
   }
 
   if (endpoint === '/api/analytics/briefing') {
+    if (browserCsv) return { data: browserCsv.briefing };
     await delay(800);
     return {
       data: {
@@ -192,6 +199,7 @@ export async function fetchApi(endpoint: string, options: RequestInit = {}) {
   }
 
   if (endpoint === '/api/analytics/leak') {
+    if (browserCsv) return { data: browserCsv.leak };
     await delay(350);
     return {
       data: {
@@ -212,6 +220,7 @@ export async function fetchApi(endpoint: string, options: RequestInit = {}) {
   }
 
   if (endpoint === '/api/analytics/staff') {
+    if (browserCsv) return { data: browserCsv.staff };
     await delay(300);
     // Transform mock stylists to match the schema Staff.tsx expects
     return {
@@ -226,6 +235,7 @@ export async function fetchApi(endpoint: string, options: RequestInit = {}) {
   }
 
   if (endpoint === '/api/analytics/churn') {
+    if (browserCsv) return { data: browserCsv.churn };
     await delay(400);
     // Transform mock customers to match the schema Retention.tsx expects
     const now = Date.now();
@@ -308,10 +318,15 @@ export async function fetchApi(endpoint: string, options: RequestInit = {}) {
     // Route to the Next.js server-side API route (calls Groq with live context)
     // This does NOT hit the Render backend — it stays entirely on Vercel.
     try {
+      let payload = options.body;
+      if (browserCsv && typeof options.body === 'string') {
+        const parsed = JSON.parse(options.body);
+        payload = JSON.stringify({ ...parsed, customContext: browserCsv.aiContext });
+      }
       const res = await fetch('/api/ai/advisor', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: options.body,
+        body: payload,
       });
       // Always parse — route.ts returns {answer:...} with status 200 even on errors
       const data = await res.json();

@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Icon from '@/components/ui/Icon';
 import { fetchApi } from '@/lib/api';
-import { previewCsvInBrowser } from '@/lib/csvPreview';
+import { buildBrowserCsvSandbox, saveBrowserCsvData, getBrowserCsvData, clearBrowserCsvData } from '@/lib/csvPreview';
 
 interface ImportResult {
   sourceSystem: string;
@@ -33,6 +33,7 @@ export default function CsvImport() {
   const [error, setError] = useState('');
   const [needsLocaleChoice, setNeedsLocaleChoice] = useState(false);
   const [result, setResult] = useState<ImportResult | null>(null);
+  const [hasBrowserData, setHasBrowserData] = useState(() => getBrowserCsvData() !== null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -68,9 +69,13 @@ export default function CsvImport() {
     const isDemo = !token || token === 'demo-token' || process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
 
     try {
-      if (dryRun && isDemo) {
-        const preview = previewCsvInBrowser(csvText, chosenLocale);
-        setResult(preview);
+      if (isDemo) {
+        const sandbox = buildBrowserCsvSandbox(csvText, chosenLocale, dryRun);
+        if (!dryRun) {
+          saveBrowserCsvData(sandbox);
+          setHasBrowserData(true);
+        }
+        setResult(sandbox.preview);
         return;
       }
       const res = await fetchApi('/api/import', {
@@ -96,11 +101,22 @@ export default function CsvImport() {
   return (
     <div className="p-5 lg:p-8 space-y-6 fade-up max-w-4xl">
       <div className="card p-6 sm:p-8 space-y-6">
-        <div>
-          <h2 className="font-display text-2xl">Import Booking CSV</h2>
-          <p className="text-sm text-[var(--slate)] mt-1">
-            Automatically detects <strong>Square</strong>, <strong>Vagaro</strong>, <strong>Fresha</strong>, <strong>Timely</strong>, <strong>Treatwell</strong>, or <strong>Custom / Anonymised CSVs</strong> (including initials like <code>S.M.</code> paired with <code>client_id</code> like <code>C001</code>).
-          </p>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h2 className="font-display text-2xl">Import Booking CSV</h2>
+            <p className="text-sm text-[var(--slate)] mt-1">
+              Automatically detects <strong>Square</strong>, <strong>Vagaro</strong>, <strong>Fresha</strong>, <strong>Timely</strong>, <strong>Treatwell</strong>, or <strong>Custom / Anonymised CSVs</strong> (including initials like <code>S.M.</code> paired with <code>client_id</code> like <code>C001</code>).
+            </p>
+          </div>
+          {hasBrowserData && (
+            <button
+              type="button"
+              onClick={() => { clearBrowserCsvData(); setHasBrowserData(false); setResult(null); }}
+              className="text-xs font-semibold px-3 py-1.5 rounded-full border border-[var(--line)] hover:bg-[var(--paper)]"
+            >
+              Reset to Sample Data
+            </button>
+          )}
         </div>
 
         {/* File Picker */}
