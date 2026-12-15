@@ -28,8 +28,7 @@ export default function TestimonialsSection() {
                 &ldquo;I built this because salon owners lose money in places their booking system doesn&apos;t show them. I&apos;m offering a free one-time Leak Check, and £39/mo for the first 10 salons.&rdquo;
               </p>
               <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                <span className="font-semibold text-[var(--ink)]">Karan Waman</span>
-                <span className="text-[var(--slate)]">Founder, Marlowe &amp; Rose · Based in India</span>
+                <span className="font-semibold text-[var(--ink)]">Founder, Marlowe &amp; Rose</span>
                 <a
                   href="mailto:marloweandrose@gmail.com"
                   className="text-[var(--rosewood-deep)] font-medium hover:underline"

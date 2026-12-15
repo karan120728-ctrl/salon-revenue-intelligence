@@ -324,7 +324,7 @@ export default function Landing() {
       <section id="request-report" className="bg-[var(--paper)] py-24">
         <div className="max-w-2xl mx-auto px-6">
           <p className="text-xs font-semibold uppercase tracking-wide text-[var(--rosewood-deep)] mb-3 text-center">
-            Free 90-Day Audit
+            Free One-Time Leak Check
           </p>
           <h2 className="font-display text-3xl sm:text-4xl mb-4 text-center">
             Get your free Leak Report
@@ -360,7 +360,7 @@ export default function Landing() {
             },
             {
               q: 'Who is behind this?',
-              a: 'Marlowe & Rose is built and run by Karan Waman, an independent software developer based in India. You can email him directly anytime at marloweandrose@gmail.com.',
+              a: 'Marlowe & Rose is an independent software project built for hair and beauty salons. You can reach us directly anytime at marloweandrose@gmail.com.',
             },
             {
               q: 'Does this replace Fresha?',
@@ -387,7 +387,7 @@ export default function Landing() {
               <span className="font-display text-lg text-white">Marlowe &amp; Rose</span>
             </div>
             <p className="text-xs max-w-xs leading-relaxed">
-              Built by Karan Waman (based in India) for independent salons in the UK &amp; US.
+              Revenue intelligence for independent salons across the UK &amp; US.
             </p>
             <a href="mailto:marloweandrose@gmail.com" className="text-xs text-[#D98094] hover:underline mt-2 inline-block">
               marloweandrose@gmail.com
@@ -420,7 +420,7 @@ export default function Landing() {
           </div>
         </div>
         <div className="max-w-7xl mx-auto px-6 mt-10 pt-6 border-t border-white/10 text-xs flex flex-wrap justify-between gap-2">
-          <span>© 2026 Marlowe &amp; Rose · Karan Waman. All rights reserved.</span>
+          <span>© 2026 Marlowe &amp; Rose. All rights reserved.</span>
           <span>Contact: marloweandrose@gmail.com</span>
         </div>
       </footer>
