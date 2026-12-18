@@ -48,24 +48,27 @@ export default function Analytics() {
       );
     }
 
-    // ── Customer growth — placeholder until customer DB snapshots exist ──
+    // ── Customer growth ──
     if (custRef.current) {
+      const hasCust = Array.isArray(data.customerGrowthChart?.values);
+      const labels = data.customerGrowthChart?.labels ?? data.monthlyRevenueChart?.labels ?? [];
+      const values = hasCust ? data.customerGrowthChart.values : labels.map(() => null);
       charts.push(
         new Chart(custRef.current, {
           type: 'line',
           data: {
-            labels: data.monthlyRevenueChart?.labels ?? [],
+            labels,
             datasets: [{
-              data: data.monthlyRevenueChart?.labels?.map(() => null) ?? [],
+              data: values,
               borderColor: '#4F8871', backgroundColor: 'rgba(79,136,113,.1)',
-              fill: true, tension: 0.4, pointRadius: 0,
+              fill: true, tension: 0.4, pointRadius: hasCust ? 4 : 0, pointBackgroundColor: '#4F8871',
             }],
           },
           options: {
             responsive: true, maintainAspectRatio: false,
             plugins: {
               legend: { display: false },
-              tooltip: { callbacks: { label: () => 'Historical growth data not yet available' } },
+              ...(hasCust ? {} : { tooltip: { callbacks: { label: () => 'Historical growth data not yet available' } } }),
             },
             scales: { y: { grid: { color: '#EDEAE2' } }, x: { grid: { display: false } } },
           },
@@ -73,32 +76,43 @@ export default function Analytics() {
       );
     }
 
-    // ── Weekly retention — placeholder until session-level data exists ──
+    // ── Weekly retention ──
     if (retRef.current) {
+      const hasRet = Array.isArray(data.weeklyRetentionChart?.values);
+      const labels = data.weeklyRetentionChart?.labels ?? ['0-4 wks', '4-6 wks', '6-8 wks', '8+ wks'];
+      const values = hasRet ? data.weeklyRetentionChart.values : [null, null, null, null];
       charts.push(
         new Chart(retRef.current, {
           type: 'bar',
           data: {
-            labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
-            datasets: [{ data: [null, null, null, null] as any[], backgroundColor: '#C99A45', borderRadius: 6 }],
+            labels,
+            datasets: [{ data: values, backgroundColor: ['#4F8871', '#C99A45', '#A56A69', '#8C3B43'], borderRadius: 6 }],
           },
           options: {
             responsive: true, maintainAspectRatio: false,
             plugins: { legend: { display: false } },
-            scales: { y: { grid: { color: '#EDEAE2' }, max: 100 }, x: { grid: { display: false } } },
+            scales: { y: { grid: { color: '#EDEAE2' }, max: 100, ticks: { callback: (v) => v + '%' } }, x: { grid: { display: false } } },
           },
         })
       );
     }
 
-    // ── Revenue by category — placeholder until service-category mapping exists ──
+    // ── Revenue by category ──
     if (catRef.current) {
+      const hasCat = Array.isArray(data.categoryRevenueChart?.values) && data.categoryRevenueChart.values.some((v: number) => v > 0);
+      const labels = hasCat ? data.categoryRevenueChart.labels : ['Data not yet available'];
+      const values = hasCat ? data.categoryRevenueChart.values : [1];
       charts.push(
         new Chart(catRef.current, {
           type: 'doughnut',
           data: {
-            labels: ['Data not yet available'],
-            datasets: [{ data: [1], backgroundColor: ['#EDEAE2'], borderWidth: 0 }],
+            labels,
+            datasets: [{
+              data: values,
+              backgroundColor: hasCat ? ['#8C3B43', '#4F8871', '#C99A45', '#12141F'] : ['#EDEAE2'],
+              borderWidth: hasCat ? 2 : 0,
+              borderColor: '#FFF',
+            }],
           },
           options: {
             responsive: true, maintainAspectRatio: false, cutout: '65%',
@@ -145,17 +159,17 @@ export default function Analytics() {
         </div>
         <div className="card p-6">
           <h3 className="font-display text-xl mb-1">Customer growth</h3>
-          <p className="text-xs text-[var(--slate)] mb-4">Historical snapshot data not yet available</p>
+          <p className="text-xs text-[var(--slate)] mb-4">Active client growth over time</p>
           <div className="h-56"><canvas ref={custRef} /></div>
         </div>
         <div className="card p-6">
           <h3 className="font-display text-xl mb-1">Weekly retention rate</h3>
-          <p className="text-xs text-[var(--slate)] mb-4">Session-level data not yet available</p>
+          <p className="text-xs text-[var(--slate)] mb-4">Client return rate by cycle window</p>
           <div className="h-56"><canvas ref={retRef} /></div>
         </div>
         <div className="card p-6">
           <h3 className="font-display text-xl mb-1">Revenue by category</h3>
-          <p className="text-xs text-[var(--slate)] mb-4">Service category mapping not yet available</p>
+          <p className="text-xs text-[var(--slate)] mb-4">Service category distribution</p>
           <div className="h-56"><canvas ref={catRef} /></div>
         </div>
       </div>

@@ -38,6 +38,9 @@ export interface BrowserCsvSandboxData {
     newCustomersDelta: number | null;
     retailSales: null;
     monthlyRevenueChart: { labels: string[]; values: number[] };
+    customerGrowthChart?: { labels: string[]; values: number[] };
+    weeklyRetentionChart?: { labels: string[]; values: number[] };
+    categoryRevenueChart?: { labels: string[]; values: number[] };
     anchorDate: string;
   };
   noshowPrediction: {
@@ -350,15 +353,18 @@ export function buildBrowserCsvSandbox(
     : 0;
   const utilisationRate = resolvedCount > 0 ? Math.round((completedCount / resolvedCount) * 100) : 0;
 
-  // 6-month chart
+  // 6-month revenue & active-customer growth charts
   const monthLabels: string[] = [];
   const monthValues: number[] = [];
+  const customerGrowthValues: number[] = [];
   for (let i = 5; i >= 0; i--) {
     const mStart = new Date(Date.UTC(anchor.getUTCFullYear(), anchor.getUTCMonth() - i, 1));
     const mEnd = new Date(Date.UTC(anchor.getUTCFullYear(), anchor.getUTCMonth() - i + 1, 0, 23, 59, 59, 999));
     monthLabels.push(mStart.toLocaleString('en-GB', { month: 'short', year: '2-digit', timeZone: 'UTC' }));
-    const rev = parsedAppts.filter(a => a.date >= mStart && a.date <= mEnd).reduce((s, a) => s + a.paid, 0);
+    const inMonth = parsedAppts.filter(a => a.date >= mStart && a.date <= mEnd);
+    const rev = inMonth.reduce((s, a) => s + a.paid, 0);
     monthValues.push(Math.round(rev));
+    customerGrowthValues.push(new Set(inMonth.map(a => a.customerId)).size);
   }
 
   // Group by customer for Churn & No-Show scoring
@@ -489,6 +495,33 @@ export function buildBrowserCsvSandbox(
     ],
   };
 
+  // Real visit-cycle retention breakdown from customer repeat gaps
+  const cycleBuckets = [0, 0, 0, 0]; // 0-4w, 4-6w, 6-8w, 8+w
+  for (const c of custMap.values()) {
+    if (c.appts.length < 2) continue;
+    const sorted = [...c.appts].sort((a, b) => a.date.getTime() - b.date.getTime());
+    for (let i = 1; i < sorted.length; i++) {
+      const weeks = (sorted[i].date.getTime() - sorted[i - 1].date.getTime()) / (7 * 86400000);
+      if (weeks <= 4) cycleBuckets[0] += 1;
+      else if (weeks <= 6) cycleBuckets[1] += 1;
+      else if (weeks <= 8) cycleBuckets[2] += 1;
+      else cycleBuckets[3] += 1;
+    }
+  }
+  const totalCycles = cycleBuckets.reduce((s, n) => s + n, 0);
+  const weeklyRetentionValues = totalCycles > 0
+    ? cycleBuckets.map(n => Math.round((n / totalCycles) * 100))
+    : [0, 0, 0, 0];
+
+  // Real service revenue breakdown (top 4 services by actual paid revenue)
+  const serviceRevMap = new Map<string, number>();
+  for (const a of parsedAppts) {
+    serviceRevMap.set(a.serviceName, (serviceRevMap.get(a.serviceName) ?? 0) + a.paid);
+  }
+  const topServices = Array.from(serviceRevMap.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 4);
+
   return {
     preview,
     overview: {
@@ -507,6 +540,18 @@ export function buildBrowserCsvSandbox(
       newCustomersDelta: null,
       retailSales: null,
       monthlyRevenueChart: { labels: monthLabels, values: monthValues },
+      customerGrowthChart: {
+        labels: monthLabels,
+        values: customerGrowthValues,
+      },
+      weeklyRetentionChart: {
+        labels: ['0-4 wks', '4-6 wks', '6-8 wks', '8+ wks'],
+        values: weeklyRetentionValues,
+      },
+      categoryRevenueChart: {
+        labels: topServices.length > 0 ? topServices.map(([name]) => name) : ['No service data'],
+        values: topServices.length > 0 ? topServices.map(([, amt]) => Math.round(amt)) : [0],
+      },
       anchorDate: anchor.toISOString(),
     },
     noshowPrediction: {

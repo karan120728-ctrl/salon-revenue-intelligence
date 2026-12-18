@@ -143,6 +143,18 @@ export async function fetchApi(endpoint: string, options: RequestInit = {}) {
           labels: ['May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'],
           values: [16200, 17450, 18900, 17800, 18150, 19610],
         },
+        customerGrowthChart: {
+          labels: ['May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'],
+          values: [28, 34, 42, 51, 65, 78],
+        },
+        weeklyRetentionChart: {
+          labels: ['0-4 wks', '4-6 wks', '6-8 wks', '8+ wks'],
+          values: [92, 85, 68, 44],
+        },
+        categoryRevenueChart: {
+          labels: ['Hair Colouring', 'Cuts & Styling', 'Treatments', 'Men & Barbering'],
+          values: [8825, 5883, 2941, 1961],
+        },
       }
     };
   }
