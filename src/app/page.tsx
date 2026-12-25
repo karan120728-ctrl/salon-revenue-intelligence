@@ -45,10 +45,10 @@ export default function Landing() {
           <a href="#faq" className="hover:text-[var(--ink)]">FAQ</a>
         </div>
         <div className="flex items-center gap-3">
-          <button onClick={() => router.push('/login')} className="text-sm font-semibold hidden sm:block">
+          <button onClick={() => router.push('/login')} className="text-sm font-semibold whitespace-nowrap">
             Sign in
           </button>
-          <button onClick={scrollToForm} className="btn-primary text-sm !py-2.5 !px-5">
+          <button onClick={scrollToForm} className="btn-primary text-xs sm:text-sm !py-2 !px-3.5 sm:!py-2.5 sm:!px-5 whitespace-nowrap">
             Free Leak Report
           </button>
         </div>
