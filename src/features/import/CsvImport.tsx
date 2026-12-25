@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Icon from '@/components/ui/Icon';
 import { fetchApi } from '@/lib/api';
@@ -34,6 +34,48 @@ export default function CsvImport() {
   const [needsLocaleChoice, setNeedsLocaleChoice] = useState(false);
   const [result, setResult] = useState<ImportResult | null>(null);
   const [hasBrowserData, setHasBrowserData] = useState(() => getBrowserCsvData() !== null);
+  const [accessUnlocked, setAccessUnlocked] = useState(false);
+  const [isRealAccount, setIsRealAccount] = useState(false);
+  const [accessTokenInput, setAccessTokenInput] = useState('');
+  const [accessError, setAccessError] = useState('');
+  const [checkingAccess, setCheckingAccess] = useState(true);
+
+  useEffect(() => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('salon_token') || '' : '';
+    const real = Boolean(token && token !== 'demo-token' && process.env.NEXT_PUBLIC_DEMO_MODE !== 'true');
+    setIsRealAccount(real);
+    if (real) {
+      setAccessUnlocked(true);
+      setCheckingAccess(false);
+      return;
+    }
+    fetch('/api/import-access')
+      .then((r) => r.json())
+      .then((d) => setAccessUnlocked(Boolean(d?.unlocked)))
+      .catch(() => setAccessUnlocked(false))
+      .finally(() => setCheckingAccess(false));
+  }, []);
+
+  const handleUnlock = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAccessError('');
+    try {
+      const res = await fetch('/api/import-access', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: accessTokenInput.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.unlocked) {
+        setAccessError(data?.message || 'Invalid access token.');
+        return;
+      }
+      setAccessUnlocked(true);
+      setAccessTokenInput('');
+    } catch {
+      setAccessError('Could not verify access token right now.');
+    }
+  };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -56,6 +98,10 @@ export default function CsvImport() {
   };
 
   const runImport = async (dryRun: boolean, overrideLocale?: 'DMY' | 'MDY') => {
+    if (!accessUnlocked) {
+      setError('CSV Import is locked. Sign in with an approved account or enter your access token.');
+      return;
+    }
     if (!csvText.trim()) {
       setError('Please select a CSV file first.');
       return;
@@ -119,12 +165,45 @@ export default function CsvImport() {
           )}
         </div>
 
+        {/* Access Gate — shown when viewing in Demo Mode without a verified token */}
+        {!checkingAccess && !accessUnlocked && !isRealAccount && (
+          <div className="rounded-2xl border border-amber-300 bg-[#FCF1E1] p-5 space-y-3">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-amber-900">Access Required</p>
+              <p className="text-sm text-amber-950 mt-1">
+                CSV Import is disabled for public demo sessions. Sign in with an approved salon account, or enter the one-time access token sent to you.
+              </p>
+            </div>
+            <form onSubmit={handleUnlock} className="flex flex-wrap gap-2.5">
+              <input
+                type="password"
+                value={accessTokenInput}
+                onChange={(e) => setAccessTokenInput(e.target.value)}
+                placeholder="Enter your access token"
+                className="flex-1 min-w-[200px] rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-sm outline-none focus:border-[var(--ink)]"
+              />
+              <button type="submit" className="btn-primary text-xs !py-2 !px-5">
+                Unlock Import
+              </button>
+            </form>
+            {accessError && <p className="text-xs font-medium text-red-700">{accessError}</p>}
+            <p className="text-xs text-amber-900/80">
+              Need permission? Email{' '}
+              <a href="mailto:marloweandrose@gmail.com" className="underline font-semibold">
+                marloweandrose@gmail.com
+              </a>
+              .
+            </p>
+          </div>
+        )}
+
         {/* File Picker */}
-        <label className="block border-2 border-dashed border-[var(--line)] hover:border-[var(--ink)] rounded-2xl p-8 text-center cursor-pointer bg-[var(--paper)] transition-colors">
+        <label className={`block border-2 border-dashed border-[var(--line)] rounded-2xl p-8 text-center bg-[var(--paper)] transition-colors ${accessUnlocked ? 'hover:border-[var(--ink)] cursor-pointer' : 'opacity-50 pointer-events-none'}`}>
           <input
             type="file"
             accept=".csv,text/csv"
             onChange={handleFileChange}
+            disabled={!accessUnlocked}
             className="hidden"
           />
           <div className="w-11 h-11 rounded-full bg-[var(--ink)] text-white flex items-center justify-center mx-auto mb-3">
@@ -159,7 +238,7 @@ export default function CsvImport() {
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
-              disabled={!csvText || loading}
+              disabled={!accessUnlocked || !csvText || loading}
               onClick={() => runImport(true)}
               className="btn-secondary text-sm disabled:opacity-40"
             >
@@ -167,7 +246,7 @@ export default function CsvImport() {
             </button>
             <button
               type="button"
-              disabled={!csvText || loading}
+              disabled={!accessUnlocked || !csvText || loading}
               onClick={() => runImport(false)}
               className="btn-primary text-sm disabled:opacity-40"
             >
