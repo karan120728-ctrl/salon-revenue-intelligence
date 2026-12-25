@@ -8,6 +8,9 @@ const ibmPlexMono = IBM_Plex_Mono({ weight: ['400', '500', '600'], subsets: ['la
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://marloweandrose.vercel.app'),
+  alternates: {
+    canonical: 'https://marloweandrose.vercel.app/',
+  },
   title: {
     default: 'Marlowe & Rose — UK Salon Client Retention & Revenue Leak Tool',
     template: '%s | Marlowe & Rose',
