@@ -1,0 +1,19 @@
+# Marlowe & Rose
+
+> UK salon client-retention tool built for independent hair and beauty salons using Square, Vagaro, Fresha, Timely, Phorest, and GlossGenius. Analyses exported booking CSVs (zero migration, zero login to booking systems) to flag overdue regular clients and draft warm, non-discount win-back messages.
+
+## Founder & Contact
+- Founder / Operator: Karan Waman
+- Contact: marloweandrose@gmail.com
+- Website: https://marloweandrose.vercel.app
+
+## Key Pages
+- Home: https://marloweandrose.vercel.app/
+- Sample Leak Report: https://marloweandrose.vercel.app/sample-report
+- Privacy Policy: https://marloweandrose.vercel.app/privacy (export data deleted within 7 days of delivering report)
+- Terms of Service: https://marloweandrose.vercel.app/terms
+
+## Pricing (GBP)
+- Free one-time Revenue Leak Check: £0
+- Founding Rate (first 10 salons): £39/month
+- Standard Rate: £79/month (cancel anytime)
