@@ -239,3 +239,30 @@ model ImportLog {
 
   @@index([salonId])
 }
+
+model AccessCode {
+  id         String    @id @default(uuid())
+  codeHash   String    @unique
+  codePrefix String
+  label      String
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  usedCount  Int       @default(0)
+  lastUsedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([expiresAt])
+}
+
+model LeakReportLead {
+  id            String   @id @default(uuid())
+  ownerName     String
+  salonName     String
+  email         String
+  bookingSystem String
+  chairs        Int      @default(1)
+  status        String   @default("NEW") // NEW, SENT, CONVERTED
+  createdAt     DateTime @default(now())
+
+  @@index([createdAt])
+}

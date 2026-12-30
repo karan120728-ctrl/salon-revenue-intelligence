@@ -39,20 +39,31 @@ export async function POST(req: Request) {
       );
     }
 
+    const candidate = body.token.trim();
     const allowedTokens = getValidTokens();
-    if (allowedTokens.length === 0) {
-      return NextResponse.json(
-        {
-          unlocked: false,
-          message: 'CSV import tokens are not enabled right now. Email marloweandrose@gmail.com to request direct access.',
-        },
-        { status: 403 }
-      );
+    let isValid = allowedTokens.length > 0 && safeMatches(candidate, allowedTokens);
+
+    // Also verify against database-backed codes created in /admin (zero redeploy)
+    if (!isValid) {
+      const apiBase = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+      try {
+        const verifyRes = await fetch(`${apiBase}/api/admin/verify-code`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: candidate }),
+        });
+        if (verifyRes.ok) {
+          const data = (await verifyRes.json()) as { valid?: boolean };
+          isValid = data?.valid === true;
+        }
+      } catch {
+        // Backend unreachable — fall back to env var result only
+      }
     }
 
-    if (!safeMatches(body.token.trim(), allowedTokens)) {
+    if (!isValid) {
       return NextResponse.json(
-        { unlocked: false, message: 'Invalid access token. Please check the token or request one from us.' },
+        { unlocked: false, message: 'Invalid, revoked, or expired access code.' },
         { status: 403 }
       );
     }

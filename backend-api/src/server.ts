@@ -13,6 +13,7 @@ import inventoryRoutes from './routes/inventory';
 import analyticsRoutes from './routes/analytics';
 import aiRoutes from './routes/ai';
 import importRoutes from './routes/import';
+import adminRoutes from './routes/admin';
 
 const isProd = process.env.NODE_ENV === 'production';
 const jwtSecret = process.env.JWT_SECRET;
@@ -101,6 +102,9 @@ server.register(analyticsRoutes, { prefix: '/api/analytics' });
 
 // ── Routes (AI Advisor) — separate from analytics, own capability namespace ──
 server.register(aiRoutes, { prefix: '/api/ai' });
+
+// ── Routes (Platform Admin) — strictly ADMIN role, no salon client data ─────
+server.register(adminRoutes, { prefix: '/api/admin' });
 
 // Health check (public)
 server.get('/health', async () => ({ status: 'ok', message: 'Salon API is running 🚀' }));
